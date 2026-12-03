@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Cotiza — Gestión de cotizaciones</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #172033;
+        background: #f5f7fb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --muted: #758096;
+        --line: #e7eaf0;
+        --primary: #5b5ce2;
+        --primary-dark: #4849c8;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+
+      .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+      .sidebar { display: flex; flex-direction: column; padding: 28px 18px; background: #fff; border-right: 1px solid var(--line); }
+      .brand { display: flex; align-items: center; gap: 11px; margin: 0 0 44px 8px; font-size: 19px; font-weight: 750; letter-spacing: -.5px; }
+      .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: var(--primary); color: white; font-size: 18px; }
+      .nav-label { margin: 0 0 10px 10px; color: #9aa2b2; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 13px; border-radius: 9px; color: #626d82; font-size: 14px; font-weight: 600; }
+      .nav-item.active { background: #f0f0ff; color: var(--primary); }
+      .nav-icon { width: 19px; text-align: center; font-size: 17px; }
+      .sidebar-note { margin-top: auto; padding: 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .sidebar-note strong { display: block; margin-bottom: 5px; color: #354057; font-size: 13px; }
+      main { min-width: 0; padding: 35px clamp(20px, 4vw, 58px) 48px; }
+      .topbar { display: flex; justify-content: flex-end; align-items: center; min-height: 35px; margin-bottom: 35px; }
+      .user { display: flex; align-items: center; gap: 10px; color: #566176; font-size: 13px; font-weight: 600; }
+      .avatar { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #e8e8ff; color: var(--primary); font-weight: 700; }
+      .heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+      h1 { margin: 0 0 7px; font-size: clamp(24px, 3vw, 31px); letter-spacing: -.8px; }
+      .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+      .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--primary); color: white; font-weight: 650; transition: background .15s, transform .15s; }
+      .button:hover { background: var(--primary-dark); }
+      .button:active { transform: translateY(1px); }
+      .button.secondary { border: 1px solid var(--line); background: white; color: #475269; }
+      .button.secondary:hover { background: #f7f8fb; }
+      .button.danger { background: #fff0f0; color: #c64242; }
+      .button.danger:hover { background: #ffe4e4; }
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 25px; }
+      .metric { padding: 19px 20px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+      .metric-label { margin-bottom: 13px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .metric-value { font-size: 23px; font-weight: 750; letter-spacing: -.5px; }
+      .metric-detail { margin-top: 7px; color: #9aa2b2; font-size: 11px; }
+      .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: white; }
+      .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 19px 20px; }
+      .panel-head h2 { margin: 0; font-size: 16px; }
+      .filters { display: flex; gap: 10px; }
+      .search-wrap { position: relative; }
+      .search-icon { position: absolute; top: 10px; left: 12px; color: #9aa2b2; font-size: 16px; }
+      .control { height: 38px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #354057; }
+      input.control { width: min(250px, 35vw); padding: 0 12px 0 36px; }
+      select.control { padding: 0 30px 0 11px; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; text-align: left; }
+      th { padding: 12px 20px; background: #fafbfc; color: #8b94a5; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      td { padding: 15px 20px; border-top: 1px solid #f0f1f5; color: #576176; font-size: 13px; white-space: nowrap; }
+      td:first-child { color: #252e42; font-weight: 650; }
+      .client { color: #263047; font-weight: 600; }
+      .status { display: inline-block; padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 650; }
+      .status.draft { background: #f0f2f6; color: #687286; }
+      .status.sent { background: #edf4ff; color: #3571c7; }
+      .status.accepted { background: #e9f8ef; color: #25834a; }
+      .status.rejected { background: #fff0ef; color: #c64a42; }
+      .row-actions { display: flex; justify-content: flex-end; gap: 7px; }
+      .icon-button { display: grid; width: 31px; height: 31px; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: white; color: #69758b; font-size: 14px; }
+      .icon-button:hover { background: #f6f7fa; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+      .empty { padding: 54px 20px; text-align: center; }
+      .empty-icon { display: grid; width: 48px; height: 48px; margin: 0 auto 13px; place-items: center; border-radius: 14px; background: #f0f0ff; color: var(--primary); font-size: 23px; }
+      .empty h3 { margin: 0 0 7px; font-size: 15px; }
+      .empty p { margin: 0 0 19px; color: var(--muted); font-size: 13px; }
+      dialog { width: min(650px, calc(100vw - 28px)); max-height: min(90vh, 850px); padding: 0; border: 0; border-radius: 14px; box-shadow: 0 20px 70px #19213b33; }
+      dialog::backdrop { background: #17203366; backdrop-filter: blur(2px); }
+      .dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 21px 24px; border-bottom: 1px solid var(--line); }
+      .dialog-head h2 { margin: 0; font-size: 18px; }
+      .close-button { border: 0; background: none; color: #798397; font-size: 22px; }
+      form { padding: 22px 24px 24px; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .field { display: flex; flex-direction: column; gap: 7px; }
+      .field.full { grid-column: 1 / -1; }
+      .field label, .section-label { color: #536077; font-size: 12px; font-weight: 650; }
+      .field input, .field select { width: 100%; height: 40px; padding: 0 11px; border: 1px solid #dfe3eb; border-radius: 8px; outline: none; }
+      .field input:focus, .field select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px #5b5ce21c; }
+      .items-section { margin-top: 23px; }
+      .items-head, .item-row { display: grid; grid-template-columns: minmax(120px, 1fr) 75px 120px 34px; align-items: center; gap: 9px; }
+      .items-head { margin: 11px 0 7px; color: #8b94a5; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+      .item-row { margin-bottom: 8px; }
+      .item-row input { min-width: 0; height: 38px; padding: 0 9px; border: 1px solid #dfe3eb; border-radius: 7px; }
+      .totals { display: grid; grid-template-columns: 1fr auto; gap: 8px; width: min(240px, 100%); margin: 18px 0 0 auto; color: #788296; font-size: 12px; }
+      .totals strong { color: #263047; text-align: right; }
+      .totals .grand-total { padding-top: 9px; border-top: 1px solid var(--line); color: #263047; font-size: 15px; }
+      .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 24px; }
+      .toast { position: fixed; right: 24px; bottom: 24px; z-index: 3; padding: 12px 17px; border-radius: 9px; background: #263047; color: white; box-shadow: 0 7px 25px #17203333; font-size: 13px; }
+      [hidden] { display: none !important; }
+      @media (max-width: 950px) {
+        .app { grid-template-columns: 205px minmax(0, 1fr); }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        main { padding: 27px 24px 40px; }
+      }
+      @media (max-width: 650px) {
+        .app { display: block; }
+        .sidebar { padding: 13px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+        .brand { margin: 0; }
+        .nav-label, .nav-item, .sidebar-note, .topbar { display: none; }
+        main { padding: 25px 15px 35px; }
+        .heading { align-items: flex-start; }
+        .heading .button { min-height: 39px; padding: 0 11px; font-size: 12px; }
+        .metrics { gap: 9px; }
+        .metric { padding: 14px; }
+        .metric-value { font-size: 19px; }
+        .panel-head { align-items: flex-start; flex-direction: column; }
+        .filters { width: 100%; }
+        input.control { width: 100%; }
+        .filters select { max-width: 130px; }
+        th, td { padding-right: 13px; padding-left: 13px; }
+        .form-grid { grid-template-columns: 1fr; }
+        .field.full { grid-column: auto; }
+        form { padding: 19px 16px; }
+        .dialog-head { padding: 18px 16px; }
+        .items-head, .item-row { grid-template-columns: minmax(90px, 1fr) 57px 88px 30px; gap: 6px; }
+        .item-row input { padding: 0 6px; font-size: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">C</span> cotiza</div>
+        <p class="nav-label">Menú principal</p>
+        <div class="nav-item active"><span class="nav-icon" aria-hidden="true">▤</span> Cotizaciones</div>
+        <div class="sidebar-note"><strong>Tu espacio de trabajo</strong>Gestiona tus cotizaciones y mantén el seguimiento de cada propuesta desde un solo lugar.</div>
+      </aside>
+      <main>
+        <div class="topbar"><div class="user"><span class="avatar" aria-hidden="true">U</span> Mi espacio</div></div>
+        <section class="heading">
+          <div><h1>Cotizaciones</h1><p class="subtitle">Crea, organiza y da seguimiento a tus propuestas.</p></div>
+          <button class="button" id="new-quote" type="button"><span aria-hidden="true">＋</span> Nueva cotización</button>
+        </section>
+        <section class="metrics" aria-label="Resumen de cotizaciones">
+          <article class="metric"><div class="metric-label">Total de cotizaciones</div><div class="metric-value" id="metric-total">0</div><div class="metric-detail">En todos los estados</div></article>
+          <article class="metric"><div class="metric-label">Pendientes</div><div class="metric-value" id="metric-pending">0</div><div class="metric-detail">Borradores y enviadas</div></article>
+          <article class="metric"><div class="metric-label">Aceptadas</div><div class="metric-value" id="metric-accepted">0</div><div class="metric-detail">Propuestas aprobadas</div></article>
+          <article class="metric"><div class="metric-label">Importe aceptado</div><div class="metric-value" id="metric-amount">0,00 €</div><div class="metric-detail">Suma de cotizaciones aceptadas</div></article>
+        </section>
+        <section class="panel" aria-labelledby="list-title">
+          <div class="panel-head">
+            <h2 id="list-title">Todas las cotizaciones</h2>
+            <div class="filters">
+              <label class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input class="control" id="search" type="search" placeholder="Buscar por cliente o número" aria-label="Buscar cotizaciones"></label>
+              <select class="control" id="status-filter" aria-label="Filtrar por estado">
+                <option value="all">Todos los estados</option><option value="draft">Borrador</option><option value="sent">Enviada</option><option value="accepted">Aceptada</option><option value="rejected">Rechazada</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap" id="table-wrap" hidden>
+            <table>
+              <thead><tr><th>Número</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th>Importe</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+              <tbody id="quote-rows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="empty-state">
+            <div class="empty-icon" aria-hidden="true">▤</div>
+            <h3 id="empty-title">Aún no tienes cotizaciones</h3>
+            <p id="empty-message">Crea tu primera cotización para empezar a organizar tus propuestas.</p>
+            <button class="button" id="empty-new-quote" type="button">Crear cotización</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="quote-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-head"><h2 id="dialog-title">Nueva cotización</h2><button class="close-button" id="close-dialog" type="button" aria-label="Cerrar">×</button></div>
+      <form id="quote-form">
+        <div class="form-grid">
+          <div class="field"><label for="client">Nombre del cliente</label><input id="client" name="client" required maxlength="100" autocomplete="organization" placeholder="Ej. Acme S.L."></div>
+          <div class="field"><label for="date">Fecha</label><input id="date" name="date" type="date" required></div>
+          <div class="field"><label for="quote-status">Estado</label><select id="quote-status" name="status"><option value="draft">Borrador</option><option value="sent">Enviada</option><option value="accepted">Aceptada</option><option value="rejected">Rechazada</option></select></div>
+          <div class="field"><label for="tax">IVA (%)</label><input id="tax" name="tax" type="number" min="0" max="100" step="0.01" value="21" required></div>
+        </div>
+        <section class="items-section" aria-labelledby="items-title">
+          <div class="section-label" id="items-title">Conceptos</div>
+          <div class="items-head" aria-hidden="true"><span>Descripción</span><span>Cantidad</span><span>Precio unit.</span><span></span></div>
+          <div id="items-list"></div>
+          <button class="button secondary" id="add-item" type="button">＋ Añadir concepto</button>
+          <div class="totals" aria-live="polite">
+            <span>Subtotal</span><strong id="subtotal">0,00 €</strong>
+            <span>IVA</span><strong id="tax-amount">0,00 €</strong>
+            <span class="grand-total">Total</span><strong class="grand-total" id="grand-total">0,00 €</strong>
+          </div>
+        </section>
+        <div class="dialog-actions"><button class="button secondary" id="cancel-dialog" type="button">Cancelar</button><button class="button" type="submit">Guardar cotización</button></div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <script>
+      (() => {
+        const STORAGE_KEY = "cotiza-quotes-v1";
+        const labels = { draft: "Borrador", sent: "Enviada", accepted: "Aceptada", rejected: "Rechazada" };
+        const currency = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+        const form = document.querySelector("#quote-form");
+        const dialog = document.querySelector("#quote-dialog");
+        const itemsList = document.querySelector("#items-list");
+        let quotes = loadQuotes();
+        let editingId = null;
+        let toastTimer;
+
+        function loadQuotes() {
+          try {
+            const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+            return Array.isArray(value) ? value.filter(isQuote) : [];
+          } catch {
+            return [];
+          }
+        }
+
+        function isQuote(value) {
+          return value && typeof value.id === "string" && typeof value.number === "string" &&
+            typeof value.client === "string" && typeof value.date === "string" &&
+            labels[value.status] && Array.isArray(value.items) &&
+            value.items.every(item => item && typeof item.description === "string" &&
+              Number.isFinite(item.quantity) && Number.isFinite(item.price)) &&
+            Number.isFinite(value.tax);
+        }
+
+        function persist() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(quotes));
+            return true;
+          } catch {
+            showToast("No se pudieron guardar los cambios en este navegador.");
+            return false;
+          }
+        }
+
+        function quoteTotal(quote) {
+          const subtotal = quote.items.reduce((sum, item) => sum + Math.round(item.quantity * item.price * 100), 0);
+          return Math.round(subtotal * (1 + quote.tax / 100));
+        }
+
+        function formatCents(cents) {
+          return currency.format(cents / 100);
+        }
+
+        function addItem(item = { description: "", quantity: 1, price: "" }) {
+          const row = document.createElement("div");
+          row.className = "item-row";
+          const description = document.createElement("input");
+          description.type = "text";
+          description.required = true;
+          description.maxLength = 120;
+          description.placeholder = "Descripción";
+          description.setAttribute("aria-label", "Descripción del concepto");
+          description.value = item.description;
+          const quantity = document.createElement("input");
+          quantity.type = "number";
+          quantity.required = true;
+          quantity.min = "0.01";
+          quantity.step = "0.01";
+          quantity.value = item.quantity;
+          quantity.setAttribute("aria-label", "Cantidad");
+          const price = document.createElement("input");
+          price.type = "number";
+          price.required = true;
+          price.min = "0";
+          price.step = "0.01";
+          price.placeholder = "0,00";
+          price.value = item.price;
+          price.setAttribute("aria-label", "Precio unitario en euros");
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "icon-button";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", "Eliminar concepto");
+          remove.addEventListener("click", () => {
+            if (itemsList.children.length > 1) row.remove();
+            else {
+              description.value = "";
+              quantity.value = "1";
+              price.value = "";
+            }
+            updateTotals();
+          });
+          [description, quantity, price].forEach(input => input.addEventListener("input", updateTotals));
+          row.append(description, quantity, price, remove);
+          itemsList.append(row);
+        }
+
+        function updateTotals() {
+          let subtotal = 0;
+          itemsList.querySelectorAll(".item-row").forEach(row => {
+            const inputs = row.querySelectorAll("input");
+            const quantity = Number(inputs[1].value);
+            const price = Number(inputs[2].value);
+            if (Number.isFinite(quantity) && Number.isFinite(price)) subtotal += Math.round(quantity * price * 100);
+          });
+          const taxRate = Number(form.elements.tax.value) || 0;
+          const tax = Math.round(subtotal * taxRate / 100);
+          document.querySelector("#subtotal").textContent = formatCents(subtotal);
+          document.querySelector("#tax-amount").textContent = formatCents(tax);
+          document.querySelector("#grand-total").textContent = formatCents(subtotal + tax);
+        }
+
+        function render() {
+          const query = document.querySelector("#search").value.trim().toLocaleLowerCase("es");
+          const status = document.querySelector("#status-filter").value;
+          const visibleQuotes = quotes.filter(quote =>
+            (status === "all" || quote.status === status) &&
+            `${quote.client} ${quote.number}`.toLocaleLowerCase("es").includes(query)
+          ).sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number));
+          const rows = document.querySelector("#quote-rows");
+          rows.replaceChildren();
+          visibleQuotes.forEach(quote => {
+            const row = document.createElement("tr");
+            const number = document.createElement("td");
+            number.textContent = quote.number;
+            const client = document.createElement("td");
+            client.className = "client";
+            client.textContent = quote.client;
+            const date = document.createElement("td");
+            date.textContent = quote.date ? new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${quote.date}T00:00:00Z`)) : "—";
+            const stateCell = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = `status ${quote.status}`;
+            badge.textContent = labels[quote.status];
+            stateCell.append(badge);
+            const amount = document.createElement("td");
+            amount.textContent = formatCents(quoteTotal(quote));
+            const actions = document.createElement("td");
+            const actionGroup = document.createElement("div");
+            actionGroup.className = "row-actions";
+            const edit = document.createElement("button");
+            edit.className = "icon-button";
+            edit.type = "button";
+            edit.textContent = "✎";
+            edit.setAttribute("aria-label", `Editar cotización ${quote.number}`);
+            edit.addEventListener("click", () => openDialog(quote));
+            const remove = document.createElement("button");
+            remove.className = "icon-button";
+            remove.type = "button";
+            remove.textContent = "⌫";
+            remove.setAttribute("aria-label", `Eliminar cotización ${quote.number}`);
+            remove.addEventListener("click", () => deleteQuote(quote.id));
+            actionGroup.append(edit, remove);
+            actions.append(actionGroup);
+            row.append(number, client, date, stateCell, amount, actions);
+            rows.append(row);
+          });
+          const hasQuotes = visibleQuotes.length > 0;
+          document.querySelector("#table-wrap").hidden = !hasQuotes;
+          document.querySelector("#empty-state").hidden = hasQuotes;
+          document.querySelector("#empty-title").textContent = quotes.length ? "No se encontraron cotizaciones" : "Aún no tienes cotizaciones";
+          document.querySelector("#empty-message").textContent = quotes.length ? "Prueba con otro término o cambia el filtro de estado." : "Crea tu primera cotización para empezar a organizar tus propuestas.";
+          document.querySelector("#empty-new-quote").hidden = quotes.length > 0;
+          document.querySelector("#metric-total").textContent = quotes.length;
+          document.querySelector("#metric-pending").textContent = quotes.filter(quote => quote.status === "draft" || quote.status === "sent").length;
+          const accepted = quotes.filter(quote => quote.status === "accepted");
+          document.querySelector("#metric-accepted").textContent = accepted.length;
+          document.querySelector("#metric-amount").textContent = formatCents(accepted.reduce((sum, quote) => sum + quoteTotal(quote), 0));
+        }
+
+        function openDialog(quote) {
+          editingId = quote ? quote.id : null;
+          document.querySelector("#dialog-title").textContent = quote ? "Editar cotización" : "Nueva cotización";
+          document.querySelector("#client").value = quote?.client || "";
+          document.querySelector("#date").value = quote?.date || new Date().toISOString().slice(0, 10);
+          document.querySelector("#quote-status").value = quote?.status || "draft";
+          document.querySelector("#tax").value = quote?.tax ?? 21;
+          itemsList.replaceChildren();
+          (quote?.items || [{ description: "", quantity: 1, price: "" }]).forEach(addItem);
+          updateTotals();
+          dialog.showModal();
+          document.querySelector("#client").focus();
+        }
+
+        function deleteQuote(id) {
+          const quote = quotes.find(item => item.id === id);
+          if (!quote || !window.confirm(`¿Eliminar la cotización ${quote.number}? Esta acción no se puede deshacer.`)) return;
+          const previous = quotes;
+          quotes = quotes.filter(item => item.id !== id);
+          if (!persist()) quotes = previous;
+          render();
+        }
+
+        function showToast(message) {
+          const toast = document.querySelector("#toast");
+          toast.textContent = message;
+          toast.hidden = false;
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3000);
+        }
+
+        document.querySelector("#new-quote").addEventListener("click", () => openDialog());
+        document.querySelector("#empty-new-quote").addEventListener("click", () => openDialog());
+        document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
+        document.querySelector("#cancel-dialog").addEventListener("click", () => dialog.close());
+        document.querySelector("#add-item").addEventListener("click", () => addItem());
+        form.elements.tax.addEventListener("input", updateTotals);
+        document.querySelector("#search").addEventListener("input", render);
+        document.querySelector("#status-filter").addEventListener("change", render);
+        form.addEventListener("submit", event => {
+          event.preventDefault();
+          if (!form.reportValidity()) return;
+          const items = [...itemsList.querySelectorAll(".item-row")].map(row => {
+            const inputs = row.querySelectorAll("input");
+            return { description: inputs[0].value.trim(), quantity: Number(inputs[1].value), price: Number(inputs[2].value) };
+          });
+          if (!items.length || items.some(item => !item.description || !Number.isFinite(item.quantity) || item.quantity <= 0 || !Number.isFinite(item.price) || item.price < 0)) {
+            showToast("Revisa los conceptos y sus importes.");
+            return;
+          }
+          const previous = quotes;
+          const existing = quotes.find(quote => quote.id === editingId);
+          const quote = {
+            id: existing?.id || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`),
+            number: existing?.number || `COT-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`,
+            client: document.querySelector("#client").value.trim(),
+            date: document.querySelector("#date").value,
+            status: document.querySelector("#quote-status").value,
+            tax: Number(form.elements.tax.value),
+            items
+          };
+          quotes = existing ? quotes.map(item => item.id === editingId ? quote : item) : [...quotes, quote];
+          if (!persist()) {
+            quotes = previous;
+            return;
+          }
+          dialog.close();
+          render();
+          showToast(existing ? "Cotización actualizada." : "Cotización creada.");
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
